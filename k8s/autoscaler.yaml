@@ -1,0 +1,17 @@
+# One copy for every two questions inside, between one and three
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: model, namespace: ai }
+spec:
+  scaleTargetRef: { name: model }
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  pollingInterval: 5
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior: # up at once, down only after a quiet minute
+        scaleUp: { stabilizationWindowSeconds: 0, policies: [{ type: Pods, value: 3, periodSeconds: 5 }] }
+        scaleDown: { stabilizationWindowSeconds: 60 }
+  triggers:
+    - type: metrics-api
+      metadata: { url: http://door.ai/queue, valueLocation: questions, targetValue: "2" }

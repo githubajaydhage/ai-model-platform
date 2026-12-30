@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI model platform</title><meta name="description" content="Runs an open AI model on Kubernetes: shares questions out, scales with the queue, and counts what every team uses. Measured with real people-like traffic on a real cluster.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="style.css"><script type="module" src="app.mjs"></script></head>
+<body><header class="top"><span>AI model platform</span><nav><a href="https://github.com/githubajaydhage/ai-model-platform">Code</a><a href="https://ajaydhage.pages.dev">Ajay Dhage</a></nav></header>
+<main><h1 id="title">Why is the AI slow, and what does an answer cost?</h1>
+<p id="lead">An open AI model runs on a real Kubernetes cluster. First one person asks, then six at once, then one again. The same rush twice: with one copy of the model, and with an autoscaler that adds copies when questions pile up.</p>
+<div class="two" id="ways"></div>
+<section class="plate cost"><h2>What an answer costs</h2><label for="price" id="says"></label><input type="range" id="price" min="0" max="100" value="22" aria-describedby="hint"><p id="hint">Move it to the price of the machine your model needs.</p><div class="facts" id="costs" aria-live="polite"></div></section>
+<div class="text"><section><h2>How it works</h2><ol><li>All questions go through one front door. It speaks the same language as OpenAI, so apps only change an address.</li><li>The door knows how busy each copy is and gives a question to one that is free. Nobody waits behind a long answer while another copy does nothing.</li><li>The autoscaler looks at the number of questions inside, not at the processor: one copy for every two.</li><li>When too many people come, the door says so at once. It also counts tokens for every team and can stop one that used up its share.</li></ol></section>
+<section><h2>Try it</h2><pre>curl http://door/v1/chat/completions \
+  -H "X-Team: checkout" \
+  -d '{"messages":[{"role":"user",
+       "content":"What is a pod?"}]}'</pre><p>The model is Qwen3 0.6B, small enough for a processor, so that everybody can run this for free. With GPUs, change the image and the price. The rest stays the same.</p></section></div></main>
+<footer><p id="made"></p></footer></body></html>

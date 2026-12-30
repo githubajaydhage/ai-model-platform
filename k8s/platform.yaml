@@ -1,0 +1,55 @@
+# Copies of a small open model, a front door that shares the questions out, and an autoscaler that watches the queue
+apiVersion: v1
+kind: Namespace
+metadata: { name: ai }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: model, namespace: ai }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: model } }
+  template:
+    metadata: { labels: { app: model } }
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: model
+          image: docker.io/library/model:demo
+          imagePullPolicy: IfNotPresent
+          args: [-m, /model.gguf, --host, 0.0.0.0, --port, "8080", --ctx-size, "2048", --parallel, "1", --threads, "1", --jinja, --chat-template-kwargs, '{"enable_thinking":false}']
+          ports: [{ containerPort: 8080 }]
+          startupProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 1, failureThreshold: 120 }
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 3, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 15 } } } # let it finish its last answer
+          resources: { requests: { cpu: 900m, memory: 700Mi }, limits: { cpu: "1", memory: 1200Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: model, namespace: ai }
+spec: { clusterIP: None, selector: { app: model }, ports: [{ port: 8080 }] } # no single address: the door sees every copy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: door, namespace: ai }
+spec:
+  selector: { matchLabels: { app: door } }
+  template:
+    metadata: { labels: { app: door } }
+    spec:
+      containers:
+        - name: door
+          image: docker.io/library/door:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: SLOTS, value: "1" } # answers one copy writes at the same time
+            - { name: FULL, value: "32" } # more questions than this are sent away at once
+            - { name: TOKENS_PER_DAY, value: "0" } # limit for each team, 0 for none
+          readinessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 64Mi } }
+          securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: door, namespace: ai }
+spec: { selector: { app: door }, ports: [{ port: 80, targetPort: 8000 }] }
