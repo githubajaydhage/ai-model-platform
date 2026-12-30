@@ -4,6 +4,40 @@
 
 AI features are often slow at the worst moment, and nobody can say what an answer costs. This is a small platform that answers both questions: an open model on Kubernetes, a front door that shares the questions out, and an autoscaler that watches the queue.
 
+## Architecture
+
+Apps talk to one address. Behind it, copies of an open AI model come and go with the number of questions. On the page you can click through the same map, with the code behind every part: https://githubajaydhage.github.io/ai-model-platform/#architecture
+
+```mermaid
+flowchart LR
+  budget["Teams and limits"]
+  names["List of copies"]
+  image["Model image"]
+  app["Your app"]
+  door["Door"]
+  model["Copies of the model"]
+  numbers["Numbers"]
+  scaler["Autoscaler"]
+  app --> door
+  door --> budget
+  door --> names
+  names --> model
+  door --> model
+  image --> model
+  scaler --> door
+  scaler --> model
+  door --> numbers
+```
+
+**Follow a question, step by step**
+
+1. An app sends a question in the format of OpenAI.
+2. Has this team used up its tokens? Are too many questions inside? Then the door says so at once, and nobody waits for nothing.
+3. The door knows which copies exist, because it looks them up every second.
+4. The question goes to the copy with the least work. If all are busy, it waits at the door for the first one that is free.
+5. The answer comes back word by word. The door notes when the first word arrives, because that is what people feel.
+6. Tokens and seconds are added to the team's account.
+
 ## What is inside
 
 | | |
