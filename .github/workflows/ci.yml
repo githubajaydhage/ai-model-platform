@@ -17,12 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+        with:
+          fetch-depth: 0
+      - name: When only the page changed, keep the results of the last test
+        id: last
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && git diff --quiet "$BEFORE" HEAD -- . ':!web' ':!README.md' ':!.github' && curl -sf https://githubajaydhage.github.io/ai-model-platform/rush.json -o web/rush.json; then echo page=only >> "$GITHUB_OUTPUT"; fi
+      - if: steps.last.outputs.page != 'only'
+        uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: false
-      - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
-      - name: Start a cluster with a model and an autoscaler
+      - if: steps.last.outputs.page != 'only'
+        run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
+      - if: steps.last.outputs.page != 'only'
+        name: Start a cluster with a model and an autoscaler
         run: |
           docker build -q -t door:demo .
           docker build -q -t model:demo -f model.Dockerfile .
@@ -30,7 +41,8 @@ jobs:
           kind load docker-image door:demo model:demo
           kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml
           kubectl wait -n keda --for=condition=Available deploy --all --timeout=240s
-      - name: One person, then six at once
+      - if: steps.last.outputs.page != 'only'
+        name: One person, then six at once
         run: node demo.mjs
       - if: failure()
         run: kubectl get pods -A; kubectl describe scaledobject -n ai | tail -30; kubectl logs -n ai deploy/model --tail=30
