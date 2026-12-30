@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
 const svg = (tag, at, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) n.setAttribute(k, v); if (text) n.textContent = text; return n; };
-const data = await (await fetch('rush.json')).json(), s = x => `${x < 10 ? x.toFixed(1) : Math.round(x)} s`, SLOW = 3;
+const data = await (await fetch('rush.json')).json(), s = x => x < 0.95 ? `${Math.round(x * 1000)} ms` : `${x < 10 ? x.toFixed(1) : Math.round(x)} s`, SLOW = 3;
 $('title').textContent = `Six people at once: ${s(data.one.most)} until the first word with one copy, ${s(data.auto.most)} with the autoscaler.`;
 const long = Math.max(...data.one.copies.map(c => c[0]), ...data.auto.copies.map(c => c[0])), top = Math.ceil(Math.max(...data.one.asked.map(a => a[1]), ...data.auto.asked.map(a => a[1])) / 5) * 5;
 function chart(w) {
